@@ -1,0 +1,96 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: jma_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-change_this_root_password}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-jm_metal_alloys}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-jma_app_user}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-change_this_password}
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    ports:
+      - '27017:27017'
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - jma_network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: jma_server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://${MONGO_APP_USERNAME:-jma_app_user}:${MONGO_APP_PASSWORD:-change_this_password}@mongo:27017/${MONGO_DATABASE:-jm_metal_alloys}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:5000}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+      ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL}
+    volumes:
+      - server_uploads:/app/uploads
+    ports:
+      - '5000:5000'
+    networks:
+      - jma_network
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
+        NEXT_PUBLIC_API_HOSTNAME: ${NEXT_PUBLIC_API_HOSTNAME:-localhost}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    container_name: jma_client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '3000:3000'
+    networks:
+      - jma_network
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: jma_nginx
+    restart: unless-stopped
+    depends_on:
+      - client
+      - server
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - '80:80'
+      - '443:443'
+    networks:
+      - jma_network
+
+volumes:
+  mongo_data:
+  server_uploads:
+
+networks:
+  jma_network:
+    driver: bridge

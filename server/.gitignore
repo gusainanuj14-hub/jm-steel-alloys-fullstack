@@ -1,0 +1,26 @@
+# dependencies
+/node_modules
+
+# build output
+/dist
+
+# environment
+.env
+.env.local
+
+# uploads (user content — keep folder structure via .gitkeep, ignore contents)
+uploads/products/*
+uploads/industries/*
+uploads/testimonials/*
+uploads/brochures/*
+!uploads/**/.gitkeep
+
+# logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo

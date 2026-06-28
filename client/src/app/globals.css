@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #F5F3EF;
+  --color-bg-alt: #E8E4DC;
+  --color-text: #1A1A1A;
+  --color-navy: #1B2A3B;
+  --color-navy-light: #3D4F66;
+  --color-gold: #C8941A;
+}
+
+.dark {
+  --color-bg: #101925;
+  --color-bg-alt: #1B2A3B;
+  --color-text: #F5F3EF;
+}
+
+* {
+  scroll-behavior: smooth;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Visible keyboard focus ring everywhere — accessibility floor */
+:focus-visible {
+  outline: 2px solid #C8941A;
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hairline rule utility — technical-drawing motif used across sections */
+.rule-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, currentColor 0%, transparent 100%);
+  opacity: 0.25;
+}
+
+/* Spec-plate ticker mask */
+.ticker-mask {
+  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+}
+
+::selection {
+  background: #C8941A;
+  color: #1B2A3B;
+}
